@@ -15,7 +15,8 @@
 | PB12 | 电机控制（待甲补） | 甲 |
 | PB13 | 电机控制（待甲补） | 甲 |
 | PB14 | 电机控制（待甲补） | 甲 |
-| 待定 | I2C SDA/SCL 等 | 乙 |
+| PB10 PB11 | I2C SDA/SCL 等 | 乙 |
+|PB8 PB9|OLED SDA/SCL|乙|
 
 ## 协作规矩
 1. main 是稳定主干，禁止直接 push，一律走分支 + Pull Request
