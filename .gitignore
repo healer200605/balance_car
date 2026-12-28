@@ -1,2 +1,5 @@
 .idea/
 *.iml
+MDK-ARM/Objects/
+MDK-ARM/Listings/
+*.uvguix.*
