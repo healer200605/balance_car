@@ -1,4 +1,3 @@
-/** @file mock_hal.c @brief Minimal HAL mock implementation for host unit tests. */
 #include "stm32f1xx_hal.h"
 #include <string.h>
 

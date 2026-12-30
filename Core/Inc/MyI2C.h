@@ -3,7 +3,6 @@
 
 #include <stdint.h>
 
-/* HAL software I2C on PB8(SCL) / PB9(SDA), shared by OLED and MPU6050. */
 void MyI2C_Init(void);
 void MyI2C_W_SCL(uint8_t BitValue);
 void MyI2C_W_SDA(uint8_t BitValue);

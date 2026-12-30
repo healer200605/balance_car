@@ -99,7 +99,6 @@ const uint8_t OLED_F6x8[95][6] = {
     {0x08, 0x04, 0x08, 0x0C, 0x00, 0x00}
 };
 
-/* No Chinese glyphs by default; display uses ASCII strings. */
 const OLED_CJK_t OLED_CF16x16[] = {
     {"", NULL}
 };

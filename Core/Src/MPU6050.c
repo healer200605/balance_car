@@ -1,8 +1,3 @@
-/**
- * @file MPU6050.c
- * @brief MPU6050 driver over MyI2C (HAL bit-banged I2C, PB8/PB9).
- *        Gyro full scale ±2000 deg/s, Accel full scale ±2 g.
- */
 #include "main.h"
 #include "MPU6050.h"
 #include "MyI2C.h"
@@ -35,7 +30,6 @@ static void reg_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len)
     MyI2C_SendByte(reg);
     (void)MyI2C_ReceiveAck();
 
-    /* Repeated start for read */
     MyI2C_Start();
     MyI2C_SendByte(MPU6050_ADDR_READ);
     (void)MyI2C_ReceiveAck();
@@ -50,11 +44,11 @@ static void reg_read_bytes(uint8_t reg, uint8_t *buf, uint8_t len)
 void APP_MPU6050_Init(void)
 {
     MyI2C_Init();
-    reg_write(0x6Bu, 0x80u);      /* reset */
+    reg_write(0x6Bu, 0x80u);
     HAL_Delay(100);
-    reg_write(0x6Bu, 0x00u);      /* wake up */
-    reg_write(0x1Bu, 0x18u);      /* gyro ±2000 deg/s */
-    reg_write(0x1Cu, 0x00u);      /* accel ±2 g */
+    reg_write(0x6Bu, 0x00u);
+    reg_write(0x1Bu, 0x18u);
+    reg_write(0x1Cu, 0x00u);
 }
 
 void MPU6050_GetRaw(int16_t *ax, int16_t *ay, int16_t *az,
@@ -66,7 +60,7 @@ void MPU6050_GetRaw(int16_t *ax, int16_t *ay, int16_t *az,
     *ax = (int16_t)(((uint16_t)buf[0] << 8) | buf[1]);
     *ay = (int16_t)(((uint16_t)buf[2] << 8) | buf[3]);
     *az = (int16_t)(((uint16_t)buf[4] << 8) | buf[5]);
-    /* buf[6..7] = temperature */
+
     *gx = (int16_t)(((uint16_t)buf[8] << 8) | buf[9]);
     *gy = (int16_t)(((uint16_t)buf[10] << 8) | buf[11]);
     *gz = (int16_t)(((uint16_t)buf[12] << 8) | buf[13]);

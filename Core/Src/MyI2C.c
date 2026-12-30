@@ -1,8 +1,3 @@
-/**
- * @file MyI2C.c
- * @brief HAL bit-banged I2C: PB8 = SCL, PB9 = SDA (open drain).
- *        Shared bus for OLED (0x78) and MPU6050 (0xD0).
- */
 #include "main.h"
 #include "MyI2C.h"
 
@@ -35,12 +30,11 @@ void MyI2C_Init(void)
     __HAL_RCC_GPIOB_CLK_ENABLE();
 
     gpio.Mode  = GPIO_MODE_OUTPUT_OD;
-    gpio.Pull  = GPIO_PULLUP;   /* open-drain needs pull-up to release SDA/SCL high */
+    gpio.Pull  = GPIO_PULLUP;
     gpio.Speed = GPIO_SPEED_FREQ_HIGH;
     gpio.Pin   = MYI2C_SCL_PIN | MYI2C_SDA_PIN;
     HAL_GPIO_Init(GPIOB, &gpio);
 
-    /* Release the bus */
     MyI2C_W_SCL(1);
     MyI2C_W_SDA(1);
 }

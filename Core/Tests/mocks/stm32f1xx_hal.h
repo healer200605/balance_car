@@ -1,10 +1,3 @@
-/**
- * @file stm32f1xx_hal.h
- * @brief Host-only HAL mock for Core/Tests/test_jia_motor.c. NOT ST firmware HAL!
- *
- * 仅模拟 jia_motor.c 用到的最小接口，用普通 C 编译器即可跑逻辑单元测试。
- * 真正上板仍由团队 CubeMX 工程的 ST HAL 编译；不要把本目录加入固件 include。
- */
 #ifndef JIA_TEST_MOCK_STM32F1XX_HAL_H
 #define JIA_TEST_MOCK_STM32F1XX_HAL_H
 
@@ -62,7 +55,6 @@ void mock_hal_moe_enable(TIM_HandleTypeDef *htim);
 #define __HAL_TIM_GET_COUNTER(htim) ((uint32_t)mock_hal_get_counter((htim)))
 #define __HAL_TIM_MOE_ENABLE(htim) mock_hal_moe_enable((htim))
 
-/* ---- Test-only inspection/control helpers implemented in mock_hal.c ---- */
 void mock_hal_reset(void);
 uint16_t mock_hal_compare(const TIM_HandleTypeDef *htim, uint32_t channel);
 uint16_t mock_hal_gpio(GPIO_TypeDef *port);
@@ -71,4 +63,4 @@ uint8_t mock_hal_moe_was_enabled(const TIM_HandleTypeDef *htim);
 void mock_hal_fail_next_pwm_channel(uint32_t channel);
 void mock_hal_fail_encoder_start(uint8_t yes);
 
-#endif /* JIA_TEST_MOCK_STM32F1XX_HAL_H */
+#endif

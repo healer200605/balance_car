@@ -1,18 +1,8 @@
-/**
- * @file jia_motor.c
- * @brief 甲｜双路独立 TB6612 驱动 + 正交编码器测速 + 速度 PI(D)。
- *
- * 这是模块源码，不包含 main()，也不依赖任何阻塞延时。引脚候选与集成步骤
- * 见 jia_motor.h 和 docs/jia_motor_guide.md。所有硬件访问都通过 HAL/宏，
- * Core/Tests 下另有主机 mock 测试验证纯软件逻辑（不等同于实机验证）。
- */
 #include "jia_motor.h"
 
 #include <float.h>
 #include <stddef.h>
 
-/* ===================== 可集中修改的硬件映射 ===================== */
-/* A 路是已经实物验证的现有接线；B 路 PA11/PB10/PB11 是待队友确认的候选。 */
 #define JIA_MOTOR_GPIO_PORT             GPIOB
 #define JIA_MOTOR_AIN1_PIN              GPIO_PIN_12
 #define JIA_MOTOR_AIN2_PIN              GPIO_PIN_13
@@ -22,8 +12,6 @@
 
 #define JIA_MOTOR_A_PWM_TIM_CHANNEL     TIM_CHANNEL_1
 #define JIA_MOTOR_B_PWM_TIM_CHANNEL     TIM_CHANNEL_4
-
-/* ===================== 一、双路电机驱动状态 ===================== */
 
 static TIM_HandleTypeDef *s_timer = NULL;
 static uint8_t s_enabled = 0u;
@@ -53,13 +41,13 @@ static void Jia_Motor_WriteDirectionHardware(jia_motor_channel_t channel,
 
     if (direction == JIA_MOTOR_DIR_FORWARD)
     {
-        /* IN1=1, IN2=0 */
+
         HAL_GPIO_WritePin(JIA_MOTOR_GPIO_PORT, in1_pin, GPIO_PIN_SET);
         HAL_GPIO_WritePin(JIA_MOTOR_GPIO_PORT, in2_pin, GPIO_PIN_RESET);
     }
     else
     {
-        /* IN1=0, IN2=1 */
+
         HAL_GPIO_WritePin(JIA_MOTOR_GPIO_PORT, in1_pin, GPIO_PIN_RESET);
         HAL_GPIO_WritePin(JIA_MOTOR_GPIO_PORT, in2_pin, GPIO_PIN_SET);
     }
@@ -92,7 +80,6 @@ jia_motor_status_t Jia_Motor_Init(TIM_HandleTypeDef *htim)
         return JIA_MOTOR_ERR_ARGUMENT;
     }
 
-    /* 重入也先回到安全状态，防止保留上一轮的任何输出命令。 */
     s_timer = NULL;
     s_enabled = 0u;
     s_duty_percent[JIA_MOTOR_A] = 0u;
@@ -117,7 +104,6 @@ jia_motor_status_t Jia_Motor_Init(TIM_HandleTypeDef *htim)
         return JIA_MOTOR_ERR_TIMER;
     }
 
-    /* TIM1 高级定时器：两路 PWM 都配置并启动后，才打开共同的主输出 MOE。 */
     __HAL_TIM_MOE_ENABLE(htim);
     s_timer = htim;
     return JIA_MOTOR_OK;
@@ -160,11 +146,10 @@ jia_motor_status_t Jia_Motor_SetSignedDuty(jia_motor_channel_t channel,
     }
     else
     {
-        /* 命令 0：释放 IN1/IN2 为低，配合 PWM=0 令该通道停止输出。 */
+
         Jia_Motor_ReleaseChannelDirection(channel);
     }
 
-    /* 千分比命令精确写入硬件 CCR；百分数只是旧接口的兼容摘要。 */
     s_duty_permille[channel] = (int16_t)value;
     s_duty_percent[channel] = (uint8_t)((magnitude + 5u) / 10u);
     __HAL_TIM_SET_COMPARE(s_timer, Jia_Motor_PwmChannel(channel), magnitude);
@@ -269,7 +254,6 @@ void Jia_Motor_Disable(void)
         return;
     }
 
-    /* 先拉低共用 STBY，再清比较值和方向，确保两路都被关闭。 */
     HAL_GPIO_WritePin(JIA_MOTOR_GPIO_PORT, JIA_MOTOR_STBY_PIN, GPIO_PIN_RESET);
     s_enabled = 0u;
     s_duty_percent[JIA_MOTOR_A] = 0u;
@@ -293,8 +277,6 @@ uint8_t Jia_Motor_IsEnabled(void)
     return s_enabled;
 }
 
-/* ---------- 旧 A 通道接口的兼容包装 ---------- */
-
 jia_motor_status_t Jia_Motor_SetDirection(jia_motor_dir_t direction)
 {
     return Jia_Motor_SetChannelDirection(JIA_MOTOR_A, direction);
@@ -310,8 +292,6 @@ uint8_t Jia_Motor_GetDutyPercent(void)
     return Jia_Motor_GetChannelDutyPercent(JIA_MOTOR_A);
 }
 
-/* ===================== 二、编码器测速 ===================== */
-
 static uint8_t Jia_Motor_IsFinite(float value)
 {
     return ((value == value) && (value <= FLT_MAX) && (value >= -FLT_MAX)) ? 1u : 0u;
@@ -323,7 +303,7 @@ static uint8_t Jia_Encoder_IsValidTimer(const TIM_HandleTypeDef *htim)
     {
         return 0u;
     }
-    /* TIM1 已被 A/B PWM 占用；本板通用定时器中可作编码器接口的是 TIM2/3/4。 */
+
     return ((htim->Instance == TIM2) ||
             (htim->Instance == TIM3) ||
             (htim->Instance == TIM4)) ? 1u : 0u;
@@ -390,16 +370,16 @@ jia_motor_status_t Jia_Encoder_Update(jia_encoder_t *encoder, uint32_t now_ms)
         return JIA_MOTOR_ERR_ARGUMENT;
     }
 
-    dt_ms = (uint32_t)(now_ms - encoder->last_tick_ms); /* 无符号减法处理回绕 */
+    dt_ms = (uint32_t)(now_ms - encoder->last_tick_ms);
     if (dt_ms == 0u)
     {
-        /* 时间没有推进，无法算速度；不消费计数，累积到下一个有效周期。 */
+
         return JIA_MOTOR_OK;
     }
 
     current_counter = (uint16_t)__HAL_TIM_GET_COUNTER(encoder->htim);
     raw_delta = (uint16_t)(current_counter - encoder->last_counter);
-    delta = (int32_t)(int16_t)raw_delta; /* 16 位二补码差值，处理 65535↔0 */
+    delta = (int32_t)(int16_t)raw_delta;
     if (encoder->invert_direction != 0u)
     {
         delta = -delta;
@@ -473,8 +453,6 @@ uint32_t Jia_Encoder_GetLastIntervalMs(const jia_encoder_t *encoder)
     }
     return encoder->last_dt_ms;
 }
-
-/* ===================== 三、速度 PI(D) 与闭环 ===================== */
 
 jia_motor_status_t Jia_SpeedPID_Init(jia_speed_pid_t *pid,
                                       float kp, float ki, float kd,
@@ -554,7 +532,7 @@ jia_motor_status_t Jia_SpeedPID_Update(jia_speed_pid_t *pid,
     proportional = pid->kp * error;
     if (pid->has_previous != 0u)
     {
-        /* 对测量值求导并取负：测量上升时产生制动/减小输出的趋势。 */
+
         derivative = -pid->kd *
                      ((measured_rpm - pid->prev_measurement_rpm) / dt_seconds);
     }
@@ -571,7 +549,7 @@ jia_motor_status_t Jia_SpeedPID_Update(jia_speed_pid_t *pid,
     if (raw_output > pid->output_limit_percent)
     {
         limited_output = pid->output_limit_percent;
-        /* 已正饱和：只允许会减小积分的负误差继续积分。 */
+
         if (error < 0.0f)
         {
             pid->integral_percent = tentative_integral;
@@ -580,7 +558,7 @@ jia_motor_status_t Jia_SpeedPID_Update(jia_speed_pid_t *pid,
     else if (raw_output < -pid->output_limit_percent)
     {
         limited_output = -pid->output_limit_percent;
-        /* 已负饱和：只允许会减小积分的正误差继续积分。 */
+
         if (error > 0.0f)
         {
             pid->integral_percent = tentative_integral;
@@ -738,7 +716,7 @@ jia_motor_status_t Jia_SpeedLoop_UpdateWithEncoder(jia_speed_loop_t *loop,
     dt_ms = Jia_Encoder_GetLastIntervalMs(encoder);
     if (dt_ms == 0u)
     {
-        /* 首次调用或时间未推进：只完成编码器初始化采样，不下发控制。 */
+
         *applied_duty_permille = Jia_Motor_GetSignedDuty(loop->channel);
         return JIA_MOTOR_OK;
     }
