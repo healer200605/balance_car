@@ -2,4 +2,6 @@
 *.iml
 MDK-ARM/Objects/
 MDK-ARM/Listings/
+MDK-ARM/UART_TEST/
 *.uvguix.*
+*.uvoptx
